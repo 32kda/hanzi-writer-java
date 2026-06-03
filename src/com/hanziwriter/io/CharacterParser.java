@@ -10,17 +10,8 @@ import com.hanziwriter.model.geometry.Point;
 
 import java.io.*;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class CharacterParser {
-    private static final double[] DEFAULT_CHARACTER_BOUNDS = {0, -124, 1024, 900};
-
-    public static class CharacterJson {
-        public String character;
-        public JsonArray strokes;
-        public JsonArray medians;
-        public JsonArray radStrokes;
-    }
 
     public static Character parseFromJson(String symbol, String jsonString) {
         Gson gson = new Gson();
@@ -55,7 +46,9 @@ public class CharacterParser {
                 }
             }
             
-            strokes.add(new Stroke(path, points, i, isInRadical));
+            Stroke stroke = new Stroke(path, points, i, isInRadical);
+            stroke.parseSvgPath(12);
+            strokes.add(stroke);
         }
         
         return new Character(symbol, strokes);
@@ -76,7 +69,4 @@ public class CharacterParser {
         return "data/" + character + ".json";
     }
 
-    public static Character loadDefault(String character) throws IOException {
-        return loadFromFile(character, getDefaultCharacterPath(character));
-    }
 }

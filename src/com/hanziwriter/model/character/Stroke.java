@@ -1,16 +1,20 @@
 package com.hanziwriter.model.character;
 
 import com.hanziwriter.model.geometry.GeometryUtils;
+import com.hanziwriter.model.geometry.PathSampler;
+import com.hanziwriter.model.geometry.PathSegment;
 import com.hanziwriter.model.geometry.Point;
+import com.hanziwriter.model.geometry.SvgPathParser;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class Stroke {
     private final String path;
     private final List<Point> points;
+    private List<Point> outlinePoints;
     private final int strokeNum;
     private final boolean isInRadical;
+    private List<PathSegment> parsedPath;
 
     public Stroke(String path, List<Point> points, int strokeNum, boolean isInRadical) {
         this.path = path;
@@ -25,6 +29,10 @@ public class Stroke {
 
     public List<Point> getPoints() {
         return points;
+    }
+
+    public List<Point> getOutlinePoints() {
+        return outlinePoints;
     }
 
     public int getStrokeNum() {
@@ -63,5 +71,26 @@ public class Stroke {
             .mapToDouble(this::getDistance)
             .sum();
         return total / userPoints.size();
+    }
+
+    public boolean parseSvgPath(int segmentsPerCurve) {
+        if (path == null || path.trim().isEmpty()) {
+            return false;
+        }
+        List<PathSegment> parsed = SvgPathParser.parse(path);
+        if (parsed.isEmpty()) {
+            return false;
+        }
+        List<Point> sampled = PathSampler.sample(parsed, segmentsPerCurve);
+        if (sampled.size() < 2) {
+            return false;
+        }
+        this.parsedPath = parsed;
+        this.outlinePoints = sampled;
+        return true;
+    }
+
+    public List<PathSegment> getParsedPath() {
+        return parsedPath;
     }
 }

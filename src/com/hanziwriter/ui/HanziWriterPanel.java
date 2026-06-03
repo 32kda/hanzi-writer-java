@@ -7,6 +7,8 @@ import com.hanziwriter.model.geometry.Point;
 import com.hanziwriter.model.quiz.Quiz;
 import com.hanziwriter.model.state.Color;
 import com.hanziwriter.model.state.RenderState;
+import com.hanziwriter.ui.render.PolylineStrokeRenderer;
+import com.hanziwriter.ui.render.StrokeRenderer;
 
 import javax.swing.*;
 import java.awt.*;
@@ -28,7 +30,9 @@ public class HanziWriterPanel extends JPanel {
     private double xOffset = 0;
     private double yOffset = 0;
 
-    private List<Point> currentStrokePoints = new ArrayList<>();
+    private StrokeRenderer strokeRenderer;
+
+    private final List<Point> currentStrokePoints = new ArrayList<>();
     private boolean isDrawing = false;
 
     private Consumer<String> statusConsumer;
@@ -47,6 +51,7 @@ public class HanziWriterPanel extends JPanel {
     private static final double[] CHARACTER_BOUNDS = {0, -124, 1024, 900};
 
     public HanziWriterPanel() {
+        this.strokeRenderer = new PolylineStrokeRenderer();
         setBackground(java.awt.Color.WHITE);
         addMouseListener(new MouseAdapter() {
             @Override
@@ -80,6 +85,7 @@ public class HanziWriterPanel extends JPanel {
     public Quiz getQuiz() { return quiz; }
     public boolean isDrawing() { return isDrawing; }
     public List<Point> getCurrentStrokePoints() { return currentStrokePoints; }
+    public void setStrokeRenderer(StrokeRenderer renderer) { this.strokeRenderer = renderer; }
 
     private void calculateTransform() {
         double preScaledWidth = CHARACTER_BOUNDS[2] - CHARACTER_BOUNDS[0];
@@ -128,12 +134,14 @@ public class HanziWriterPanel extends JPanel {
                 renderState.getOutlineColor().getB(),
                 (int) (opacity * 255)
         ));
-        g2.setStroke(new BasicStroke(2));
         for (int i = 0; i < character.getStrokeCount(); i++) {
             Stroke stroke = character.getStrokes().get(i);
             RenderState.StrokeState state = renderState.getOutlineStrokes().get(String.valueOf(i));
             if (state != null && state.getOpacity() > 0) {
-                drawStroke(g2, stroke.getPoints(), state.getOpacity(), 2);
+                List<Point> outline = stroke.getOutlinePoints();
+                if (outline != null) {
+                    strokeRenderer.drawWhole(g2, transformPoints(outline), state.getOpacity(), 1);
+                }
             }
         }
     }
@@ -148,10 +156,11 @@ public class HanziWriterPanel extends JPanel {
                 Color strokeColor = stroke.isInRadical() && renderState.getRadicalColor() != null
                     ? renderState.getRadicalColor()
                     : renderState.getStrokeColor();
-                int strokeWidth = 20;
-                g2.setStroke(new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g2.setColor(strokeColor.toAwtColor());
-                drawStrokeWithPortion(g2, stroke.getPoints(), state.getDisplayPortion());
+                List<Point> outline = stroke.getOutlinePoints();
+                if (outline != null) {
+                    strokeRenderer.drawPortion(g2, transformPoints(outline), state.getDisplayPortion());
+                }
             }
         }
     }
@@ -165,10 +174,11 @@ public class HanziWriterPanel extends JPanel {
             if (state != null && state.getOpacity() > 0) {
                 Color hc = renderState.getHighlightColor();
                 double alpha = opacity * state.getOpacity() * hc.getA();
-                int strokeWidth = 25;
-                g2.setStroke(new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g2.setColor(new java.awt.Color(hc.getR(), hc.getG(), hc.getB(), (int) (alpha * 255)));
-                drawStrokeWithPortion(g2, stroke.getPoints(), state.getDisplayPortion());
+                List<Point> outline = stroke.getOutlinePoints();
+                if (outline != null) {
+                    strokeRenderer.drawPortion(g2, transformPoints(outline), state.getDisplayPortion());
+                }
             }
         }
     }
@@ -179,51 +189,21 @@ public class HanziWriterPanel extends JPanel {
         g2.setColor(drawingColor.toAwtColor());
         int strokeWidth = (int) renderState.getDrawingWidth();
         g2.setStroke(new BasicStroke(strokeWidth, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        drawStroke(g2, currentStrokePoints, 1.0, strokeWidth);
-    }
-
-    private void drawStroke(Graphics2D g2, List<Point> points, double opacity, int strokeWidth) {
-        if (points.size() < 2) return;
         GeneralPath path = new GeneralPath();
-        Point first = transformPoint(points.get(0));
-        path.moveTo(first.x, first.y);
-        for (int i = 1; i < points.size(); i++) {
-            Point p = transformPoint(points.get(i));
-            path.lineTo(p.x, p.y);
-        }
-        Composite saved = g2.getComposite();
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) opacity));
-        g2.draw(path);
-        g2.setComposite(saved);
-    }
-
-    private void drawStrokeWithPortion(Graphics2D g2, List<Point> points, double portion) {
-        if (points.size() < 2 || portion <= 0) return;
-        double totalLength = GeometryUtils.length(points);
-        double targetLength = totalLength * portion;
-        if (targetLength <= 0) return;
-        double currentLength = 0;
-        GeneralPath path = new GeneralPath();
-        Point first = transformPoint(points.get(0));
-        path.moveTo(first.x, first.y);
-        Point lastPoint = points.get(0);
-        for (int i = 1; i < points.size(); i++) {
-            Point p = points.get(i);
-            Point tp = transformPoint(p);
-            double segLen = GeometryUtils.distance(p, lastPoint);
-            if (currentLength + segLen <= targetLength) {
-                path.lineTo(tp.x, tp.y);
-                currentLength += segLen;
-            } else {
-                double remaining = targetLength - currentLength;
-                Point extended = GeometryUtils.extendPointOnLine(lastPoint, p, remaining);
-                Point tex = transformPoint(extended);
-                path.lineTo(tex.x, tex.y);
-                break;
-            }
-            lastPoint = points.get(i);
+        List<Point> screen = transformPoints(currentStrokePoints);
+        path.moveTo(screen.get(0).x, screen.get(0).y);
+        for (int i = 1; i < screen.size(); i++) {
+            path.lineTo(screen.get(i).x, screen.get(i).y);
         }
         g2.draw(path);
+    }
+
+    private List<Point> transformPoints(List<Point> points) {
+        List<Point> transformed = new ArrayList<>();
+        for (Point p : points) {
+            transformed.add(transformPoint(p));
+        }
+        return transformed;
     }
 
     void handleMousePressed(MouseEvent e) {
