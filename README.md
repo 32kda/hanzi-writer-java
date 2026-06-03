@@ -3,6 +3,9 @@
 A Swing-based Chinese character writing practice tool. Users draw strokes with the mouse and receive real-time feedback on correctness, direction, and shape.
 Java port of https://github.com/chanind/hanzi-writer
 
+<img width="481" height="485" alt="application" src="https://github.com/user-attachments/assets/b46e632a-c3f6-4b73-b468-258bc0e2e118" />
+
+
 ## Architecture
 
 The project follows a three-layer architecture designed to isolate platform-specific code from domain logic for easy Android migration later.
