@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.hanziwriter.model.quiz.CharacterSet;
+import com.hanziwriter.model.quiz.QuizCard;
 
 import com.hanziwriter.model.character.Character;
 
@@ -23,7 +24,7 @@ public class CharacterSetManager {
 
         List<String> names = new ArrayList<>();
         for (File sub : subdirs) {
-            if (new File(sub, "characters.json").isFile()) {
+            if (new File(sub, "characters.json").isFile() || new File(sub, "characters.csv").isFile()) {
                 names.add(sub.getName());
             }
         }
@@ -51,6 +52,44 @@ public class CharacterSetManager {
         }
 
         return new CharacterSet(setName, chars);
+    }
+
+    public static List<QuizCard> loadCsvSet(String setName) throws IOException {
+        File csvFile = new File(SETS_DIR + "/" + setName + "/characters.csv");
+        List<QuizCard> cards = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty()) continue;
+                String[] parts = parseCsvLine(line);
+                String character = parts.length > 0 ? parts[0] : "";
+                if (character.isEmpty()) continue;
+                String pinyin = parts.length > 1 ? parts[1] : "";
+                String translation = parts.length > 2 ? parts[2] : "";
+                cards.add(new QuizCard(character, pinyin, translation));
+            }
+        }
+        return cards;
+    }
+
+    private static String[] parseCsvLine(String line) {
+        List<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (c == '"') {
+                inQuotes = !inQuotes;
+            } else if (c == ',' && !inQuotes) {
+                fields.add(current.toString());
+                current = new StringBuilder();
+            } else {
+                current.append(c);
+            }
+        }
+        fields.add(current.toString());
+        return fields.toArray(new String[0]);
     }
 
     public static Character loadCharacterData(String symbol) throws IOException {

@@ -37,6 +37,8 @@ public class HanziWriterPanel extends JPanel {
 
     private Consumer<String> statusConsumer;
 
+    private Consumer<Integer> onQuizCharacterChanged;
+
     private List<Character> quizCharacters;
     private int currentQuizCharIndex;
     private List<CharQuizResult> sessionResults;
@@ -86,6 +88,7 @@ public class HanziWriterPanel extends JPanel {
     public boolean isDrawing() { return isDrawing; }
     public List<Point> getCurrentStrokePoints() { return currentStrokePoints; }
     public void setStrokeRenderer(StrokeRenderer renderer) { this.strokeRenderer = renderer; }
+    public void setOnQuizCharacterChanged(Consumer<Integer> callback) { this.onQuizCharacterChanged = callback; }
 
     private void calculateTransform() {
         double preScaledWidth = CHARACTER_BOUNDS[2] - CHARACTER_BOUNDS[0];
@@ -240,6 +243,17 @@ public class HanziWriterPanel extends JPanel {
         repaint();
     }
 
+    public void setOutlineVisible(boolean visible) {
+        if (renderState != null) {
+            renderState.setOutlineOpacity(visible ? 1.0 : 0.0);
+            repaint();
+        }
+    }
+
+    public boolean isQuizActive() {
+        return quiz != null && quiz.isActive();
+    }
+
     public void showCharacter(double duration) {
         if (renderState == null || character == null) return;
         renderState.setMainOpacity(1.0);
@@ -319,6 +333,9 @@ public class HanziWriterPanel extends JPanel {
 
         Character next = quizCharacters.get(currentQuizCharIndex);
         loadCharacter(next);
+        if (onQuizCharacterChanged != null) {
+            onQuizCharacterChanged.accept(currentQuizCharIndex);
+        }
         Quiz.QuizOptions opts = buildQuizOptions();
         opts.onComplete = result -> {
             int total = character.getStrokeCount();
