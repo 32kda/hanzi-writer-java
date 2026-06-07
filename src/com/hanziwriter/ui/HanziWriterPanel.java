@@ -19,13 +19,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class HanziWriterPanel extends JPanel {
+    private static final int PADDING = 20;
+
     private Character character;
     private RenderState renderState;
     private Quiz quiz;
 
     private double width = 400;
     private double height = 400;
-    private double padding = 20;
     private double scale = 1.0;
     private double xOffset = 0;
     private double yOffset = 0;
@@ -71,6 +72,12 @@ public class HanziWriterPanel extends JPanel {
                 handleMouseDragged(e);
             }
         });
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                calculateTransform();
+            }
+        });
     }
 
     public void loadCharacter(Character character) {
@@ -91,28 +98,32 @@ public class HanziWriterPanel extends JPanel {
     public void setOnQuizCharacterChanged(Consumer<Integer> callback) { this.onQuizCharacterChanged = callback; }
 
     private void calculateTransform() {
+        double w = getWidth() > 0 ? getWidth() : width;
+        double h = getHeight() > 0 ? getHeight() : height;
         double preScaledWidth = CHARACTER_BOUNDS[2] - CHARACTER_BOUNDS[0];
         double preScaledHeight = CHARACTER_BOUNDS[3] - CHARACTER_BOUNDS[1];
-        double effectiveWidth = width - 2 * padding;
-        double effectiveHeight = height - 2 * padding;
+        double effectiveWidth = w - 2 * PADDING;
+        double effectiveHeight = h - 2 * PADDING;
         double scaleX = effectiveWidth / preScaledWidth;
         double scaleY = effectiveHeight / preScaledHeight;
         scale = Math.min(scaleX, scaleY);
-        xOffset = -CHARACTER_BOUNDS[0] * scale + padding + (effectiveWidth - scale * preScaledWidth) / 2;
-        yOffset = -CHARACTER_BOUNDS[1] * scale + padding + (effectiveHeight - scale * preScaledHeight) / 2;
+        xOffset = -CHARACTER_BOUNDS[0] * scale + PADDING + (effectiveWidth - scale * preScaledWidth) / 2;
+        yOffset = -CHARACTER_BOUNDS[1] * scale + PADDING + (effectiveHeight - scale * preScaledHeight) / 2;
     }
 
     public Point transformPoint(Point p) {
+        double h = getHeight() > 0 ? getHeight() : height;
         return new Point(
             p.x * scale + xOffset,
-            height - (p.y * scale + yOffset)
+            h - (p.y * scale + yOffset)
         );
     }
 
     public Point convertExternalPoint(Point external) {
+        double h = getHeight() > 0 ? getHeight() : height;
         return new Point(
             (external.x - xOffset) / scale,
-            (height - external.y - yOffset) / scale
+            (h - external.y - yOffset) / scale
         );
     }
 
@@ -121,11 +132,26 @@ public class HanziWriterPanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawGuides(g2);
         if (character == null) return;
         drawOutline(g2);
         drawCharacter(g2);
         drawHighlight(g2);
         drawUserStroke(g2);
+    }
+
+    private void drawGuides(Graphics2D g2) {
+        double w = getWidth();
+        double h = getHeight();
+        double cx = w / 2;
+        double cy = h / 2;
+        g2.setColor(new java.awt.Color(200, 200, 200));
+        g2.setStroke(new BasicStroke(1));
+        g2.drawLine((int) cx, 0, (int) cx, (int) h);
+        g2.drawLine(0, (int) cy, (int) w, (int) cy);
+        double diag = Math.min(w, h) * 0.35;
+        g2.drawLine((int) (cx - diag), (int) (cy - diag), (int) (cx + diag), (int) (cy + diag));
+        g2.drawLine((int) (cx + diag), (int) (cy - diag), (int) (cx - diag), (int) (cy + diag));
     }
 
     private void drawOutline(Graphics2D g2) {
@@ -254,7 +280,7 @@ public class HanziWriterPanel extends JPanel {
         return quiz != null && quiz.isActive();
     }
 
-    public void showCharacter(double duration) {
+    public void showCharacter() {
         if (renderState == null || character == null) return;
         renderState.setMainOpacity(1.0);
         for (int i = 0; i < character.getStrokeCount(); i++) {
@@ -348,7 +374,7 @@ public class HanziWriterPanel extends JPanel {
             cr.correctStrokes = correct;
             sessionResults.add(cr);
 
-            showCharacter(0);
+            showCharacter();
 
             javax.swing.Timer timer = new javax.swing.Timer(500, e -> {
                 currentQuizCharIndex++;

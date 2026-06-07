@@ -1,7 +1,6 @@
 package com.hanziwriter.model.state;
 
 import com.hanziwriter.model.character.Character;
-import com.hanziwriter.model.character.Stroke;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -12,14 +11,14 @@ public class RenderState {
     private final Map<String, StrokeState> highlightStrokes = new HashMap<>();
     private final Map<String, Object> userStrokes = new HashMap<>();
     
-    private Color drawingColor;
-    private Color strokeColor;
-    private Color outlineColor;
-    private Color radicalColor;
-    private Color highlightColor;
+    private final Color drawingColor;
+    private final Color strokeColor;
+    private final Color outlineColor;
+    private final Color radicalColor;
+    private final Color highlightColor;
     
     private double mainOpacity = 1.0;
-    private double outlineOpacity = 1.0;
+    private double outlineOpacity = 0.0;
     private double highlightOpacity = 1.0;
     
     private boolean showCharacter = true;
@@ -131,33 +130,6 @@ public class RenderState {
 
     public void setHighlightOpacity(double opacity) {
         this.highlightOpacity = Math.max(0, Math.min(1, opacity));
-    }
-
-    public void setStrokeState(String layer, String strokeKey, double opacity, double displayPortion) {
-        Map<String, StrokeState> strokes;
-        switch (layer) {
-            case "main":
-                strokes = mainStrokes;
-                break;
-            case "outline":
-                strokes = outlineStrokes;
-                break;
-            case "highlight":
-                strokes = highlightStrokes;
-                break;
-            default:
-                return;
-        }
-        
-        if (opacity >= 0) {
-            strokes.put(strokeKey, new StrokeState(opacity, strokes.get(strokeKey).getDisplayPortion()));
-        }
-        if (displayPortion >= 0) {
-            StrokeState existing = strokes.get(strokeKey);
-            strokes.put(strokeKey, new StrokeState(existing.getOpacity(), displayPortion));
-        }
-        
-        notifyStateChange();
     }
 
     public void setStrokeOpacity(String layer, String strokeKey, double opacity) {

@@ -1,6 +1,5 @@
 package com.hanziwriter.ui;
 
-import com.hanziwriter.io.CharacterParser;
 import com.hanziwriter.io.CharacterSetManager;
 import com.hanziwriter.model.character.Character;
 import com.hanziwriter.model.quiz.CharacterSet;
@@ -100,7 +99,7 @@ public class HanziWriterFrame extends JFrame {
         add(statusLabel, BorderLayout.SOUTH);
 
         loadButton.addActionListener(e -> loadCharacter());
-        showButton.addActionListener(e -> panel.showCharacter(500));
+        showButton.addActionListener(e -> panel.showCharacter());
         hideButton.addActionListener(e -> panel.hideCharacter(500));
         animateButton.addActionListener(e -> panel.animateCharacter());
         quizButton.addActionListener(e -> startQuizSession());

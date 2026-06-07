@@ -18,7 +18,6 @@ public class Quiz {
     private boolean isActive = false;
 
     private UserStroke currentUserStroke;
-    private final List<Integer> userStrokeIds = new ArrayList<>();
     private int strokeIdCounter = 0;
     private QuizOptions options;
 
@@ -29,7 +28,6 @@ public class Quiz {
 
     public void start(QuizOptions options) {
         this.options = options;
-        this.userStrokeIds.clear();
         this.isActive = true;
         this.currentStrokeIndex = 0;
         this.mistakesOnStroke = 0;
@@ -48,7 +46,6 @@ public class Quiz {
     public void cancel() {
         isActive = false;
         currentUserStroke = null;
-        userStrokeIds.clear();
     }
 
     public UserStrokeResult startUserStroke(Point externalPoint) {
@@ -58,7 +55,6 @@ public class Quiz {
         }
         int strokeId = ++strokeIdCounter;
         currentUserStroke = new UserStroke(strokeId, externalPoint);
-        userStrokeIds.add(strokeId);
         return new UserStrokeResult(strokeId, true);
     }
 
@@ -78,8 +74,6 @@ public class Quiz {
             return;
         }
 
-        Stroke currentStroke = character.getStrokes().get(currentStrokeIndex);
-
         StrokeMatcher.MatchResult matchResult = StrokeMatcher.checkMatch(
             currentUserStroke.getPoints(),
             character,
@@ -92,8 +86,8 @@ public class Quiz {
             (matchResult.isStrokeBackwards() && acceptBackwards);
 
         if (!isAccepted) {
+            if (mistakesOnStroke == 0) totalMistakes++;
             mistakesOnStroke++;
-            totalMistakes++;
         }
 
         QuizResult result = new QuizResult();

@@ -10,7 +10,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.util.*;
-import java.util.List;
 
 class HanziWriterPanelTest {
 
@@ -76,7 +75,7 @@ class HanziWriterPanelTest {
     @Test
     @Tag("requires-gui")
     void testShowCharacter() {
-        panel.showCharacter(0);
+        panel.showCharacter();
         assertEquals(1.0, panel.getRenderState().getMainOpacity(), 0.001);
         assertNotNull(panel.getCharacter());
     }
